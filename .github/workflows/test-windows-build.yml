@@ -1,0 +1,31 @@
+# Fork-only test build: compiles the Windows app on GitHub and saves it as a download.
+name: Test Windows build
+on:
+  push:
+    branches: [test/windows-build]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-fonts
+          ref: b076417b5880bd4154bd22f00695b1d28c6bea83
+          path: craft-fonts
+      - run: rustup update stable --no-self-update && rustup default stable
+      - run: cargo build --release --locked -p lightcraft -p lightcraft-cli
+        env:
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+          CRAFT_FONTS_REQUIRED: "1"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lightcraft-windows-x64
+          path: |
+            target/release/lightcraft.exe
+            target/release/lightcraft-cli.exe
+          if-no-files-found: error
